@@ -67,6 +67,14 @@ function setStatus(text) {
   el.status.textContent = text;
 }
 
+// Signing out has to stay reachable whenever there is a session to end —
+// it used to appear only once a track had been found, so the moment playback
+// could not be read was exactly the moment the control vanished, which is
+// precisely when someone needs it to connect a different account.
+function refreshAuthControls() {
+  el.logout.hidden = !isSignedIn();
+}
+
 function showNotice(lead, sub, { withLogin = false } = {}) {
   el.notice.hidden = false;
   el.notice.querySelector(".notice__lead").textContent = lead;
@@ -357,7 +365,7 @@ async function poll() {
     }
 
     hideNotice();
-    el.logout.hidden = false;
+    refreshAuthControls();
     state.isPlaying = now.isPlaying;
     state.positionMs = now.positionMs;
     state.sampledAt = performance.now();
@@ -377,6 +385,7 @@ async function poll() {
       signOut();
       stopPolling(); // nothing to poll for once the session is gone
       el.metaBar.hidden = true;
+      refreshAuthControls();
       el.videoOpen.hidden = true;
       video.hide();
       clearLyrics();
@@ -428,6 +437,8 @@ el.logout.addEventListener("click", () => {
   signOut();
   location.reload();
 });
+
+refreshAuthControls();
 
 // Re-centre the active line when the window changes shape, or when anything
 // that affects its placement changes.
